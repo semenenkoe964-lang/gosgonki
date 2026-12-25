@@ -177,7 +177,7 @@ final class Game {
         Files.createDirectories(dir);
         Path tmp = Files.createTempFile(dir,"career-", ".tmp");
         try {
-            try (var out = Files.newOutputStream(tmp)) { db.store(out, "Night Racing - Garage"); }
+            try (var out = Files.newOutputStream(tmp)) { db.store(out, "Gosgonki - Garage"); }
             Files.move(tmp, file, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
         } finally { Files.deleteIfExists(tmp); }
     }

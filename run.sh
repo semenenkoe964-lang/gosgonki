@@ -2,4 +2,4 @@
 set -eu
 cd "$(dirname "$0")"
 ./build.sh
-exec java -jar build/night-racing.jar "${1:-8081}"
+exec java -jar build/gosgonki.jar "${1:-8081}"

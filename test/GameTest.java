@@ -150,7 +150,7 @@ public final class GameTest {
         d.set("look0",10021313);
         int balance=d.get("cash");
         act(g,0,"style",10021313,NOW);
-        expect(d.style(0)==10021313 && d.get("cash")==balance-300,"Legacy scoop retained on repaint");
+        expect(d.style(0)==10021313 && d.get("cash")==balance-300,"Previously installed scoop retained on repaint");
         denied(g,"style",20021313,NOW);
         act(g,0,"style",21313,NOW);
         expect(d.style(0)==21313 && d.get("cash")==balance-300,"Free removal");

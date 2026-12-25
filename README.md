@@ -39,10 +39,10 @@
 
 | Команда | Что произойдёт |
 | --- | --- |
-| `./build.sh` | Соберёт `build/night-racing.jar` |
+| `./build.sh` | Соберёт `build/gosgonki.jar` |
 | `./test.sh` | Пересоберёт игру и проверит игровую логику на временных профилях |
-| `java -jar build/night-racing.jar` | Запустит готовую сборку |
-| `java -Dgame.save=data/demo.properties -jar build/night-racing.jar 18081` | Запустит отдельную игру на порту 18081 |
+| `java -jar build/gosgonki.jar` | Запустит готовую сборку |
+| `java -Dgame.save=data/demo.properties -jar build/gosgonki.jar 18081` | Запустит отдельную игру на порту 18081 |
 
 <details>
 <summary>Как проверить локальный API</summary>
