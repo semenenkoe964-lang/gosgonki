@@ -1,0 +1,8 @@
+<svg viewBox="0 0 58 48" xmlns="http://www.w3.org/2000/svg">
+  <title>Флаг России</title>
+  <g transform="translate(11 9) skewX(-17)">
+    <path fill="#fff" d="M0 0H45V11H0Z"/>
+    <path fill="#0039a6" d="M0 10H45V21H0Z"/>
+    <path fill="#d52b1e" d="M0 20H45V30H0Z"/>
+  </g>
+</svg>

@@ -1,0 +1,13 @@
+build/
+data/
+.DS_Store
+.env
+.env.*
+*.class
+.idea/
+*.iml
+*.log
+*.jar
+*.zip
+/out/
+.vscode/

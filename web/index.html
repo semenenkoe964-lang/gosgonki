@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#14191e">
+  <title>Госгонки · Гараж</title>
+  <link rel="icon" href="icon.svg">
+  <link rel="stylesheet" href="style.css">
+  <script type="module" src="game.js"></script>
+</head>
+<body>
+  <main>
+    <header>
+      <h1><img src="icon.svg" alt=""><span>Гос<em>гонки</em></span></h1>
+      <div id="account"></div>
+      <button id="sound" data-act="sound" aria-label="Звук"></button>
+    </header>
+    <nav id="nav" aria-label="Меню игры"></nav>
+    <div id="screen" aria-live="polite"></div>
+    <footer><span id="save">Локальная игра</span><button data-act="help">Правила игры</button></footer>
+  </main>
+  <dialog id="dialog" aria-labelledby="heading"></dialog>
+  <div id="toast" role="status" hidden></div>
+</body>
+</html>
