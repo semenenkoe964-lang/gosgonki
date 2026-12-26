@@ -35,7 +35,7 @@ public final class GameTest {
         var g = new Game(file,roll);
         var d = g.new Driver(0);
         int friend=Game.BOTS.length+1;
-        expect(d.rank()==1 && d.owns(0) && d.style(0)==0 && d.stats(0)[0]==27,"Starter");
+        expect(d.rank()==1 && d.owns(0) && d.style(0)==7 && d.stats(0)[0]==27,"Starter");
         expect(Race.chance(100,100)==50 && Race.chance(101,100)>50,"Rating");
         expect(Race.chance(1,1000)==5 && Race.chance(1000,1)==95,"Upsets");
         expect(Race.prize(1,2)==750 && Race.prize(1,1)==500 && Race.prize(2,1)==300,"Prize");
@@ -78,7 +78,7 @@ public final class GameTest {
         denied(g,"select",1,NOW);
         denied(g,"sell",0,NOW);
         denied(g,"buy",1,NOW);
-        denied(g,"style",88,NOW);
+        denied(g,"style",87,NOW);
         denied(g,"style",-1,NOW);
         denied(g,"refuel",0,NOW);
         denied(g,"exchange",0,NOW);
@@ -93,16 +93,16 @@ public final class GameTest {
         } catch(IllegalArgumentException ex) {
             expect(d.get("cash")==5000 && d.get("gold")==1,"Duplicate exchange");
         }
-        act(g,0,"style",21312,NOW);
-        expect(d.style(0)==21312 && d.get("cash")==1900 && d.stats(0)[3]==100,"Appearance");
+        act(g,0,"style",21317,NOW);
+        expect(d.style(0)==21317 && d.get("cash")==2200 && d.stats(0)[3]==100,"Appearance");
         act(g,0,"upgrade",0,NOW);
-        expect(d.stats(0)[3]==113 && d.stats(0)[0]==36 && d.get("cash")==1050,"Upgrade");
+        expect(d.stats(0)[3]==113 && d.stats(0)[0]==36 && d.get("cash")==1350,"Upgrade");
         denied(g,"upgrade",0,NOW);
-        denied(g,"style",22333,NOW);
+        denied(g,"style",22337,NOW);
         act(g,0,"bonus",-1,NOW);
         denied(g,"bonus",-1,NOW);
         for(int i=1;i<5;i++)act(g,0,"bonus",-1,NOW+DAY*i);
-        expect(d.get("gold")==4 && d.get("cash")==3050,"Daily gifts");
+        expect(d.get("gold")==4 && d.get("cash")==3350,"Daily gifts");
         long start=NOW+DAY*5;
         for(int i=0;i<12;i++)act(g,0,"race",i,start+2000*i);
         expect(d.get("gold")==8 && d.rank()==3 && d.fuel(start+25000)==0,"Level unlocks");
@@ -115,12 +115,12 @@ public final class GameTest {
         expect(d.current()==1 && d.part(1,0)==0 && d.get("cash")==cash-9200,"Buy");
         denied(g,"buy",1,start+27000);
         act(g,0,"select",0,start+28000);
-        expect(d.style(0)==21312 && d.part(0,0)==1,"Individual tuning");
+        expect(d.style(0)==21317 && d.part(0,0)==1,"Individual tuning");
         int sale=d.resale(0);
         act(g,0,"sell",0,start+29000);
         expect(!d.owns(0) && d.current()==1 && d.get("cash")==cash-9200+sale,"Sale");
         act(g,0,"buy",0,start+30000);
-        expect(d.style(0)==0 && d.part(0,0)==0 && d.resale(0)==750,"Fresh car");
+        expect(d.style(0)==7 && d.part(0,0)==0 && d.resale(0)==750,"Fresh car");
         for(int i=0;i<3;i++)act(g,0,"upgrade",1,start+31000);
         denied(g,"upgrade",1,start+32000);
         expect(new Game(file,new Random()).new Driver(0).part(0,1)==3,"Upgrades persist");
@@ -139,7 +139,7 @@ public final class GameTest {
         act(g,0,"tank",0,NOW+3000);
         expect(d.capacity()==24 && d.fuel(NOW+DAY)==24,"Full tank");
         denied(g,"tank",0,NOW+4000);
-        expect(d.style(0)==21312 && d.part(0,2)==2 && d.resale(1)==2250,"Existing garage");
+        expect(d.style(0)==21317 && d.part(0,2)==2 && d.resale(1)==2250,"Existing garage");
         expect(d.rank()==13 && Game.CARS.length==126,"Catalog");
         var cars=Arrays.asList(Game.CARS);
         expect(cars.stream().allMatch(m -> !m.edition().isBlank()),"Every car has a livery");
@@ -149,18 +149,30 @@ public final class GameTest {
             m.hoodScoop()==cars.get(m.body()).hoodScoop()),"Body and intake compatibility");
         expect(cars.get(0).edition().equals("satellite") && cars.get(50).edition().equals("post")
             && cars.get(99).edition().equals("gos"),"Saved car indices");
-        denied(g,"style",30000000,NOW);
-        denied(g,"style",999999999,NOW);
-        denied(g,"style",5000000,NOW);
-        denied(g,"style",10021312,NOW);
+        for(int body=0;body<Game.BODY_COUNT;body++) {
+            var colors=new HashSet<Integer>();
+            colors.add(Game.FACTORY_PAINT[body]);
+            int finishes=1;
+            for(var model:cars) {
+                if(model.body()!=body) continue;
+                colors.add(model.paint());
+                finishes++;
+            }
+            expect(colors.size()==finishes && colors.stream().allMatch(c -> c>=0 && c<10),
+                "Distinct paint for factory and all liveries of body "+body);
+        }
+        denied(g,"style",30000007,NOW);
+        denied(g,"style",999999997,NOW);
+        denied(g,"style",5000007,NOW);
+        denied(g,"style",10021317,NOW);
         d.set("look0",10021313);
         int balance=d.get("cash");
-        act(g,0,"style",10021313,NOW);
-        expect(d.style(0)==10021313 && d.get("cash")==balance-300,"Previously installed scoop retained on repaint");
-        denied(g,"style",20021313,NOW);
-        act(g,0,"style",21313,NOW);
-        expect(d.style(0)==21313 && d.get("cash")==balance-300,"Free removal");
-        denied(g,"style",10021313,NOW);
+        act(g,0,"style",10021327,NOW);
+        expect(d.style(0)==10021327 && d.get("cash")==balance-800,"Existing scoop retained on rim change");
+        denied(g,"style",20021327,NOW);
+        act(g,0,"style",21327,NOW);
+        expect(d.style(0)==21327 && d.get("cash")==balance-800,"Free removal");
+        denied(g,"style",10021327,NOW);
         for(int i=2;i<Game.BODY_COUNT;i++) {
             act(g,0,"buy",i,NOW);
             expect(d.current()==i && d.owns(i),"Buy model "+i);
@@ -180,9 +192,10 @@ public final class GameTest {
             act(g,0,"select",body,NOW);
             act(g,0,d.unlocked(i+1)?"equip-livery":"buy-livery",i+1,NOW);
             expect(d.unlocked(i+1) && d.livery(body)==i+1,"Compatible livery "+i);
+            expect(d.style(body)%10==Game.CARS[i].paint(),"Installed paint "+i);
         }
         act(g,0,"select",10,NOW);
-        act(g,0,"style",24222537,NOW);
+        act(g,0,"style",24222530,NOW);
         int rating=d.stats(d.current())[3];
         for(int j=0;j<Game.PARTS.length;j++) {
             int car=d.current();
@@ -196,7 +209,7 @@ public final class GameTest {
             rating+=Game.PARTS[j].rating()*4;
         }
         var copy=new Game(file,new Random()).new Driver(0);
-        expect(copy.stats(copy.current())[3]==rating && copy.style(copy.current())==24222537,"All upgrades saved");
+        expect(copy.stats(copy.current())[3]==rating && copy.style(copy.current())==24222530,"All upgrades saved");
     }
 
     static void testLiveries(Path file) throws Exception {
@@ -212,12 +225,15 @@ public final class GameTest {
         denied(g,"buy-livery",127,NOW);
         denied(g,"equip-livery",-1,NOW);
         act(g,0,"upgrade",0,NOW);
-        act(g,0,"style",3,NOW);
+        denied(g,"style",3,NOW);
+        act(g,0,"style",117,NOW);
         int[] stats=d.stats(0);
         int value=d.resale(0);
         int version=d.get("version");
         int cash=d.get("cash");
         act(g,0,"buy-livery",1,NOW);
+        expect(d.style(0)==110,"Sputnik paint with custom rims and vinyl");
+        denied(g,"style",119,NOW);
         expect(d.livery(0)==1 && d.unlocked(1) && d.get("cash")==cash-450,"Sputnik purchase");
         try {
             g.action(0,version,"buy-livery",101,NOW);
@@ -228,15 +244,17 @@ public final class GameTest {
         denied(g,"buy-livery",1,NOW);
         act(g,0,"buy-livery",101,NOW);
         expect(d.livery(0)==101 && d.get("cash")==cash-1050,"Lemonade purchase");
-        expect(g.new Driver(1).rival(Game.BOTS.length).livery()==101,"Other profile sees active livery");
+        var rival=g.new Driver(1).rival(Game.BOTS.length);
+        expect(rival.livery()==101 && rival.style()==119,"Other profile sees Lemonade paint");
+        denied(g,"style",110,NOW);
         expect(!g.new Driver(1).unlocked(101),"Independent collections");
         act(g,0,"equip-livery",0,NOW);
-        expect(d.livery(0)==0 && d.unlocked(1),"Factory finish");
+        expect(d.livery(0)==0 && d.unlocked(1) && d.style(0)==117,"Factory finish");
         act(g,0,"equip-livery",1,NOW);
         expect(d.get("cash")==cash-1050 && d.resale(0)==value,"Free switching");
-        expect(Arrays.equals(d.stats(0),stats) && d.style(0)==3,"Shared upgrades and paint");
+        expect(Arrays.equals(d.stats(0),stats) && d.style(0)==110,"Shared upgrades, rims and vinyl");
         var saved=new Game(file,new Roll()).new Driver(0);
-        expect(saved.unlocked(101) && saved.livery(0)==1 && saved.part(0,0)==1,"Collection survives reload");
+        expect(saved.unlocked(101) && saved.livery(0)==1 && saved.style(0)==110 && saved.part(0,0)==1,"Collection survives reload");
         d.set("cash",1850);
         act(g,0,"buy",20,NOW);
         expect(d.livery(20)==0,"Purchased factory body");
@@ -269,7 +287,7 @@ public final class GameTest {
         var g=new Game(file,new Roll());
         var d=g.new Driver(0);
         expect(d.current()==0 && d.owns(0) && !d.owns(100),"Merged duplicate body");
-        expect(d.livery(0)==101 && d.style(0)==13,"Active edition and appearance");
+        expect(d.livery(0)==101 && d.style(0)==19,"Active edition paint and saved rims");
         expect(d.part(0,0)==1 && d.part(0,1)==2 && d.resale(0)==2825,"Combined tuning and value");
         expect(d.owns(20) && d.unlocked(51) && d.livery(20)==51,"Edition without base body");
         act(g,0,"equip-livery",0,NOW);

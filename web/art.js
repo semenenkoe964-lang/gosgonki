@@ -2,8 +2,7 @@ import {fleet, finishBody} from './fleet.js';
 import {kit} from './editions.js';
 import {profiles, coachwork} from './models.js';
 // Original side elevations. Each instance has its own paint, clipping and chrome gradients.
-export const paints = ['#67b9de','#393e4b','#d83b36','#e89928','#70a871','#ccd1d9','#7756b6','#f3eee1','#20242d','#ffbf18'];
-export const paintNames = ['Небесный','Графит','Вишня','Янтарь','Мята','Серебро','Фиолетовый','Слоновая кость','Чёрный','Лимон'];
+const paints = ['#67b9de','#393e4b','#d83b36','#e89928','#70a871','#ccd1d9','#7756b6','#f3eee1','#20242d','#ffbf18'];
 const shapes = [
   'M43 198 Q36 172 44 131 Q48 115 79 110 L121 92 L173 46 Q190 30 217 27 Q297 17 355 29 Q384 34 405 60 L450 112 530 121 Q566 126 573 146 L575 199 549 212 63 212Z',
   'M25 201 L26 154 52 62 Q55 48 69 47 L284 44 Q308 44 321 52 L415 122 564 136 Q585 139 589 151 L590 200 567 212 43 212Z',

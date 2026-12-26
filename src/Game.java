@@ -21,7 +21,15 @@ final class Game {
     }
 
     // IDs 0..49 are the purchasable bodies. All catalog entries also describe a livery.
-    static final int BODY_COUNT = 50;
+    // Factory palette indices by body ID. Model.paint holds the livery colour.
+    static final int[] FACTORY_PAINT = {
+        7, 5, 8, 7, 5, 7, 1, 5, 2, 1,
+        1, 7, 5, 2, 5, 2, 8, 2, 8, 3,
+        5, 7, 4, 0, 5, 7, 5, 7, 5, 7,
+        7, 8, 1, 7, 1, 4, 5, 8, 5, 1,
+        8, 5, 5, 1, 5, 1, 5, 5, 8, 1,
+    };
+    static final int BODY_COUNT = FACTORY_PAINT.length;
 
     // Stable car indices are also save keys. Presentation order is by price.
     static final Model[] CARS = {
@@ -35,7 +43,7 @@ final class Game {
         new Model("Honda Civic • Синтез", 3, 11500, 130, 195, 64, 226, 3, true, 7, "synth"),
         new Model("Mazda MX-5 • Бриз", 4, 14900, 140, 205, 69, 245, 4, true, 8, "breeze"),
         new Model("BMW M3 E30 • Трасса", 4, 18800, 215, 241, 67, 270, 7, true, 9, "circuit"),
-        new Model("Subaru Impreza WRX • Лавина", 5, 24500, 265, 244, 78, 302, 0, true, 10, "avalanche"),
+        new Model("Subaru Impreza WRX • Лавина", 5, 24500, 265, 244, 78, 302, 7, true, 10, "avalanche"),
         new Model("Lancer Evo IX • Разряд", 5, 31000, 280, 250, 80, 325, 2, true, 11, "charge"),
         new Model("Nissan Skyline GT-R • Горизонт", 6, 39000, 300, 265, 81, 360, 6, true, 12, "horizon"),
         new Model("Toyota Supra • Закат", 6, 47000, 330, 275, 78, 384, 3, true, 13, "sunset"),
@@ -52,25 +60,25 @@ final class Game {
         new Model("ВАЗ-2108 • Восьмой бит", 1, 4050, 75, 157, 47, 136, 2, true, 24, "eightbit"),
         new Model("ВАЗ-2110 • Энергия", 2, 5900, 89, 173, 49, 156, 5, true, 25, "energy"),
         new Model("ВАЗ-2114 • Ритм", 2, 6650, 90, 170, 54, 166, 1, true, 26, "rhythm"),
-        new Model("Lada Priora • Каспий", 3, 8600, 106, 183, 58, 196, 8, true, 27, "caspian"),
+        new Model("Lada Priora • Каспий", 3, 8600, 106, 183, 58, 196, 0, true, 27, "caspian"),
         new Model("Lada Kalina • Лайм", 2, 7800, 98, 175, 56, 184, 4, true, 28, "lime"),
         new Model("Lada Vesta • Вектор", 3, 10900, 122, 188, 63, 219, 9, true, 29, "vector"),
         new Model("Москвич-412 • Радио", 1, 3450, 75, 145, 44, 127, 0, true, 30, "radio"),
         new Model("ГАЗ-21 Волга • Авиатор", 2, 6300, 75, 135, 51, 160, 4, true, 31, "aerowing"),
-        new Model("ГАЗ-13 Чайка • Москва", 5, 27200, 195, 160, 58, 314, 8, true, 32, "moscow"),
-        new Model("ЗИЛ-41047 • Премьер", 7, 58500, 315, 190, 69, 409, 8, true, 33, "premier"),
-        new Model("УАЗ-469 • Перевал", 2, 5300, 75, 120, 68, 148, 4, true, 34, "ridge"),
-        new Model("УАЗ Буханка • Турист", 2, 5100, 82, 110, 56, 142, 0, false, 35, "tourist"),
-        new Model("ГАЗель 2705 • Пожарная", 3, 9600, 107, 135, 52, 208, 7, false, 36, "fire"),
+        new Model("ГАЗ-13 Чайка • Москва", 5, 27200, 195, 160, 58, 314, 2, true, 32, "moscow"),
+        new Model("ЗИЛ-41047 • Премьер", 7, 58500, 315, 190, 69, 409, 5, true, 33, "premier"),
+        new Model("УАЗ-469 • Перевал", 2, 5300, 75, 120, 68, 148, 5, true, 34, "ridge"),
+        new Model("УАЗ Буханка • Турист", 2, 5100, 82, 110, 56, 142, 3, false, 35, "tourist"),
+        new Model("ГАЗель 2705 • Пожарная", 3, 9600, 107, 135, 52, 208, 2, false, 36, "fire"),
         new Model("УАЗ Патриот • Экспедиция", 4, 15500, 150, 150, 79, 250, 1, true, 37, "expedition"),
-        new Model("Aurus Senat • Сенат", 11, 181000, 598, 250, 94, 582, 8, true, 38, "senate"),
-        new Model("Mercedes S600 W140 • Ночной рейс", 7, 54800, 394, 250, 76, 404, 8, true, 39, "nightshift"),
+        new Model("Aurus Senat • Сенат", 11, 181000, 598, 250, 94, 582, 1, true, 38, "senate"),
+        new Model("Mercedes S600 W140 • Ночной рейс", 7, 54800, 394, 250, 76, 404, 6, true, 39, "nightshift"),
         new Model("Mercedes E500 W124 • Блиц", 6, 41500, 326, 250, 74, 370, 5, true, 40, "blitz"),
         new Model("BMW M5 E34 • Берлин", 6, 37500, 315, 250, 72, 353, 1, true, 41, "berlin"),
         new Model("BMW 750i E38 • Магистраль", 6, 45600, 326, 250, 75, 378, 8, true, 42, "motorway"),
         new Model("Audi Sport quattro • Альпы", 5, 29400, 306, 248, 81, 321, 7, true, 43, "alps"),
         new Model("Ford Focus II • Курьер", 4, 13400, 145, 203, 64, 238, 0, true, 44, "courier"),
-        new Model("Toyota Mark II • Мираж", 5, 25800, 280, 230, 71, 308, 7, true, 45, "mirage"),
+        new Model("Toyota Mark II • Мираж", 5, 25800, 280, 230, 71, 308, 6, true, 45, "mirage"),
         new Model("Toyota AE86 • Серпантин", 3, 12000, 130, 196, 63, 230, 7, true, 46, "switchback"),
         new Model("Mazda RX-7 • Ротор", 5, 30700, 280, 250, 76, 324, 9, true, 47, "rotor"),
         new Model("Dodge Charger R/T • Факел", 7, 50600, 375, 230, 71, 396, 2, true, 48, "torch"),
@@ -83,7 +91,7 @@ final class Game {
         new Model("Девятка • Кассета", 2, 4800, 88, 168, 51, 143, 6, true, 4, "cassette"),
         new Model("Буханка • 03", 2, 5650, 97, 120, 57, 153, 7, false, 35, "medic"),
         new Model("УАЗ • Лесничий", 2, 6100, 91, 130, 70, 158, 4, true, 34, "forest"),
-        new Model("Пятёрка • Ралли", 2, 6550, 99, 170, 56, 165, 7, true, 23, "rally"),
+        new Model("Пятёрка • Ралли", 2, 6550, 99, 170, 56, 165, 2, true, 23, "rally"),
         new Model("Нива • Геология", 2, 6900, 96, 151, 71, 171, 3, true, 5, "geology"),
         new Model("Волга • 24-й парк", 2, 7450, 103, 162, 56, 179, 9, true, 6, "cab"),
         new Model("ГАЗ-21 • Свадьба", 2, 7950, 92, 156, 58, 187, 7, true, 31, "wedding"),
@@ -101,19 +109,19 @@ final class Game {
         new Model("Веста • Спорт", 4, 19300, 185, 218, 74, 273, 5, true, 29, "sport"),
         new Model("Focus • Патруль", 4, 21200, 202, 229, 72, 284, 7, true, 44, "patrol"),
         new Model("Патриот • МЧС", 5, 23500, 208, 188, 85, 298, 7, true, 37, "rescue"),
-        new Model("AE86 • Горный перевал", 5, 25100, 210, 224, 80, 304, 7, true, 46, "pass"),
+        new Model("AE86 • Горный перевал", 5, 25100, 210, 224, 80, 304, 8, true, 46, "pass"),
         new Model("Буханка • Полярная", 5, 26800, 215, 172, 90, 312, 2, false, 35, "polar"),
         new Model("Волга • Звёздная", 5, 28500, 242, 215, 73, 318, 0, true, 31, "star"),
         new Model("Чайка • Парад", 5, 32100, 238, 191, 68, 330, 8, true, 32, "parade"),
         new Model("Impreza • Снег", 6, 35900, 325, 258, 86, 345, 0, true, 10, "snow"),
         new Model("BMW • Перехват", 6, 39600, 345, 259, 78, 363, 8, true, 41, "intercept"),
-        new Model("quattro • Группа Б", 6, 44800, 410, 253, 88, 376, 7, true, 43, "groupB"),
+        new Model("quattro • Группа Б", 6, 44800, 410, 253, 88, 376, 2, true, 43, "groupB"),
         new Model("Mark II • Сакура", 6, 48300, 385, 268, 80, 389, 7, true, 45, "sakura"),
         new Model("E500 • Дипломат", 7, 52900, 370, 267, 80, 399, 1, true, 40, "diplomat"),
         new Model("Патриот • Трофи", 7, 57200, 345, 210, 94, 407, 4, true, 37, "trophy"),
-        new Model("ЗИЛ • Спецсвязь", 7, 62500, 365, 222, 75, 423, 8, true, 33, "signal"),
+        new Model("ЗИЛ • Спецсвязь", 7, 62500, 365, 222, 75, 423, 1, true, 33, "signal"),
         new Model("RX-7 • Феникс", 8, 70800, 420, 293, 81, 433, 2, true, 47, "phoenix"),
-        new Model("BMW • Охрана", 8, 78500, 435, 280, 84, 449, 8, true, 42, "guard"),
+        new Model("BMW • Охрана", 8, 78500, 435, 280, 84, 449, 1, true, 42, "guard"),
         new Model("H1 • Арктика", 8, 87000, 450, 203, 96, 465, 7, true, 49, "arctic"),
         new Model("S600 • Кортеж", 9, 96500, 506, 280, 86, 481, 8, true, 39, "convoy"),
         new Model("GT-R • Байкал", 9, 107000, 560, 310, 90, 505, 0, true, 12, "baikal"),
@@ -138,8 +146,8 @@ final class Game {
         new Model("Civic • Аркада", 6, 36600, 312, 248, 83, 349, 6, true, 7, "arcade"),
         new Model("Веста • Марафон", 6, 43200, 357, 256, 84, 374, 2, true, 29, "marathon"),
         new Model("Evo IX • Тайфун", 7, 51500, 393, 282, 88, 398, 1, true, 11, "typhoon"),
-        new Model("Волга • Побережье", 7, 60800, 410, 257, 79, 417, 7, true, 31, "coast"),
-        new Model("M3 E30 • Нюрбург", 8, 70000, 432, 271, 86, 431, 7, true, 9, "ring"),
+        new Model("Волга • Побережье", 7, 60800, 410, 257, 79, 417, 3, true, 31, "coast"),
+        new Model("M3 E30 • Нюрбург", 8, 70000, 432, 271, 86, 431, 2, true, 9, "ring"),
         new Model("H1 • Пожарный", 8, 82200, 465, 216, 95, 456, 2, true, 49, "brigade"),
         new Model("RX-7 • Комета", 9, 94200, 538, 290, 87, 476, 0, true, 47, "comet"),
         new Model("Cobra • Форсаж", 9, 111000, 615, 313, 83, 512, 8, true, 15, "nitro"),
@@ -148,7 +156,7 @@ final class Game {
         new Model("F40 • Стрела", 11, 187000, 738, 361, 91, 586, 9, false, 18, "arrow"),
         new Model("Mustang • Прерия", 11, 209000, 802, 351, 89, 605, 3, true, 14, "prairie"),
         new Model("Gallardo • Вольт", 12, 251000, 842, 371, 94, 641, 9, false, 19, "volt"),
-        new Model("Senat • Столица", 12, 305000, 910, 356, 97, 686, 7, true, 38, "capital"),
+        new Model("Senat • Столица", 12, 305000, 910, 356, 97, 686, 2, true, 38, "capital"),
         new Model("Veyron • Стратосфера", 13, 368000, 1050, 412, 97, 729, 0, false, 2, "strato"),
         new Model("Corvette • Сверхновая", 13, 415000, 1160, 418, 97, 754, 6, true, 17, "nova"),
     };
@@ -167,16 +175,16 @@ final class Game {
     };
     static final int[] XP = {0, 100, 265, 530, 900, 1450, 2200, 3300, 4800, 6700, 9100, 12000, 15500};
     static final int COINS_PER_GOLD = 2000, MAX_TIER = 4;
-    // Least significant digit first. The first five slots match existing saves.
+    // The units digit is fixed by the livery. Charge for the remaining digits from rims up.
     static final int[][] STYLE_COSTS = {
-        {300,300,300,300,300,300,300,300,300,300}, {0,550,800,1100}, {0,480,750,950,1250,1500},
+        {0,550,800,1100}, {0,480,750,950,1250,1500},
         {0,650,1100}, {0,400,650}, {0,400,700}, {0,950,950,950,950}, {0,720,1050}
     };
     static final int BASE_FUEL = 12, TANK_STEP = 4, TANK_MAX = 3, REFILL = 90_000, DAILY_CAP = 3;
     static final String[] DRIVERS = {"Гонщик", "Марина", "Максим"};
     record Rival(String name, int model, int level, int rating, int style, int power, int livery) {
         Rival(String name, int model, int level, int rating, int style) {
-            this(name,CARS[model].body,level,rating,style,CARS[model].power,model+1);
+            this(name,CARS[model].body,level,rating,withPaint(style,CARS[model].paint),CARS[model].power,model+1);
         }
     }
     static final Rival[] BOTS = {
@@ -222,6 +230,10 @@ final class Game {
         } finally { Files.deleteIfExists(tmp); }
     }
 
+    static int withPaint(int style, int paint) {
+        return style - style%10 + paint;
+    }
+
     static int level(int xp) {
         int n = 1;
         while (n < XP.length && xp >= XP[n]) n++;
@@ -254,7 +266,12 @@ final class Game {
         int current() { return get("current"); }
         int rank() { return level(get("xp")); }
         boolean owns(int car) { return get("owned"+car) == 1; }
-        int style(int car) { return get("look"+car)==0 ? CARS[car].paint : get("look"+car)-1; }
+        int style(int car) {
+            int finish=livery(car);
+            int paint=finish==0 ? FACTORY_PAINT[CARS[car].body] : CARS[finish-1].paint;
+            int tuning=Math.max(0,get("look"+car)-1);
+            return withPaint(tuning,paint);
+        }
         int part(int car, int i) { return get("part"+car+"."+i); }
         boolean goldTier(int car, int i) { return part(car,i)==MAX_TIER-1; }
         int cost(int car, int i) {
@@ -406,7 +423,10 @@ final class Game {
             int scoop=code/10_000_000;
             require(CARS[car].hoodScoop || scoop==0 || scoop==old/10_000_000,
                     "Воздухозаборник на капот для этой модели недоступен");
+            require(code%10==old%10,"Цвет кузова задаёт оформление");
             int selectedStyle=code;
+            code/=10;
+            old/=10;
             for(int[] prices:STYLE_COSTS) {
                 int choice=code%10;
                 check(choice,prices.length);
@@ -463,15 +483,15 @@ final class Game {
                 Model m=CARS[i];
                 int selected=livery(i);
                 cars.add("""
-                    {"name":"%s","level":%d,"price":%d,"owned":%b,"style":%d,"hoodScoop":%b,"body":%d,"livery":%d,"stats":%s,"resale":%d}
-                    """.formatted(m.baseName(),m.level,m.price,owns(i),style(i),m.hoodScoop,m.body,selected,Arrays.toString(stats(i)),resale(i)));
+                    {"name":"%s","level":%d,"price":%d,"owned":%b,"style":%d,"hoodScoop":%b,"body":%d,"factoryPaint":%d,"livery":%d,"stats":%s,"resale":%d}
+                    """.formatted(m.baseName(),m.level,m.price,owns(i),style(i),m.hoodScoop,m.body,FACTORY_PAINT[i],selected,Arrays.toString(stats(i)),resale(i)));
             }
             var liveries=new StringJoiner(",");
             for(int i=0;i<CARS.length;i++) {
                 Model m=CARS[i];
                 liveries.add("""
-                    {"id":%d,"body":%d,"key":"%s","name":"%s","price":%d,"owned":%b}
-                    """.formatted(i+1,m.body,m.edition,m.series(),m.seriesPrice(),unlocked(i+1)));
+                    {"id":%d,"body":%d,"key":"%s","name":"%s","paint":%d,"price":%d,"owned":%b}
+                    """.formatted(i+1,m.body,m.edition,m.series(),m.paint,m.seriesPrice(),unlocked(i+1)));
             }
             int car=current(), rating=stats(car)[3];
             var parts=new StringJoiner(",");

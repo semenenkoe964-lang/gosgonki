@@ -176,8 +176,6 @@ footer button{font-size:12px}
 .customize .settings{gap:13px}
 .settings label{display:block;color:#d2dae3;font-size:12px;font-weight:700;margin-bottom:6px}
 .choices{flex-wrap:wrap;gap:5px}
-.choices .swatch{flex:none;padding:0;width:27px;height:27px;min-height:27px;border-radius:50%}
-.swatch.selected{outline:2px solid #55efff;outline-offset:1px}
 .buttons button{flex:1}
 .primary .currency{color:#fff}
 .shop-car .mini{margin:20px 0}
@@ -409,8 +407,7 @@ dialog .strip .close{min-width:29px}
   .customize .model h2{max-width:500px}
 }
 @media(pointer:coarse){
-  .choices button:not(.swatch),.filters button,.pager button{min-height:38px}
-  .choices .swatch{width:30px;height:30px}
+  .choices button,.filters button,.pager button{min-height:38px}
 }
 
 .duel>div:last-child .car text{transform-box:fill-box;transform-origin:center;transform:scaleX(-1)}

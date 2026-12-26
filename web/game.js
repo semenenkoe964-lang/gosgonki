@@ -1,5 +1,5 @@
 import {enabled, enableAudio, play, toggleSound} from './sound.js';
-import {car as drawCar, paints, paintNames} from './art.js';
+import {car as drawCar} from './art.js';
 
 const $ = id => document.getElementById(id);
 const money = x => x.toLocaleString('ru-RU');
@@ -214,44 +214,45 @@ function parts() {
       ${btn('part:'+i,max?'Готово':locked?'Ур. '+p.required:partPrice(p),'',max||locked||lack>0)}</div>`;
     }).join('')}</div></div>`;
 }
-const styleArray=n=>String(n).padStart(s.styles.length,'0').split('').reverse().map(Number);
-const styleCode=()=>Number(draft.slice().reverse().join(''));
-const groups=['Цвет кузова','Диски','Винил','Спойлер','Посадка','Тонировка','Неон','Воздухозаборник'];
-const options=[paintNames,['Завод','Спорт','Графит','Бронза'],['Нет','Полосы','Молния','Номер','Шашки','Волна'],['Нет','Низкий','Высокий'],['Завод','−30 мм','−60 мм'],['Нет','Лёгкая','Тёмная'],['Нет','Лёд','Ультра','Лайм','Алый'],['Нет','Спорт','Турбо']];
+const styleArray=n=>String(Math.floor(n/10)).padStart(s.styles.length,'0').split('').reverse().map(Number);
+const styleCode=()=>Number(draft.slice().reverse().join(''))*10+current().style%10;
+const groups=['Диски','Винил','Спойлер','Посадка','Тонировка','Неон','Воздухозаборник'];
+const options=[['Завод','Спорт','Графит','Бронза'],['Нет','Полосы','Молния','Номер','Шашки','Волна'],['Нет','Низкий','Высокий'],['Завод','−30 мм','−60 мм'],['Нет','Лёгкая','Тёмная'],['Нет','Лёд','Ультра','Лайм','Алый'],['Нет','Спорт','Турбо']];
 function total() {
   const installed=styleArray(current().style);
   return draft.reduce((n,v,i)=>n+(v===installed[i]?0:s.styles[i][v]),0);
 }
 function styleGroup(group,i) {
-  const restricted=i===7&&!current().hoodScoop;
+  const restricted=i===6&&!current().hoodScoop;
   const installed=styleArray(current().style)[i];
   const choices=group.map((name,v)=>{
     if(restricted&&v!==0&&v!==installed)return '';
     const price=installed===v?0:s.styles[i][v];
-    return `<button data-act="option:${i}:${v}" class="${i===0?'swatch ':''}${draft[i]===v?'selected':''}"
-        title="${name} · ${price} мон." aria-label="${groups[i]} · ${name}" aria-pressed="${draft[i]===v}" ${i===0?'style="background:'+paints[v]+'"':''}>${i===0?'':name}</button>`;
+    return `<button data-act="option:${i}:${v}" class="${draft[i]===v?'selected':''}"
+        title="${name} · ${price} мон." aria-label="${groups[i]} · ${name}" aria-pressed="${draft[i]===v}">${name}</button>`;
   }).join('');
   const note=restricted?`<small>${installed?'После снятия вернуть деталь нельзя.':'Для этой модели нет накладки на капот.'}</small>`:'';
   return `<div><label>${groups[i]}</label>${restricted&&!installed?'':`<div class="choices">${choices}</div>`}${note}</div>`;
 }
 function showLiveries(id=current().livery) {
   const model=current();
-  const options=[{id:0,name:'Заводская',owned:true},
+  const options=[{id:0,name:'Заводская',owned:true,paint:model.factoryPaint},
     ...s.liveries.filter(item=>item.body===model.body)];
   const chosen=options.find(item=>item.id===id);
+  const preview=item=>car(s.current,model.style-model.style%10+item.paint,item.id);
   const installed=id===model.livery;
   const shortfall=chosen.owned?0:chosen.price-s.cash;
   const items=options.map(item=>{
     const status=item.id===model.livery?'Установлено':item.owned?'Доступно':coin(item.price);
     return `<button data-act="preview:${item.id}" aria-pressed="${item.id===id}">
-      ${car(s.current,model.style,item.id)}
+      ${preview(item)}
       <strong>${item.name}</strong><small>${status}</small>
     </button>`;
   }).join('');
   const action=chosen.owned?'equip-livery':'buy-livery';
   const label=installed?'Установлено':chosen.owned?'Установить бесплатно':'Купить и установить '+coin(chosen.price);
   info(carName(s.current,id),`
-    <div class="display-car">${car(s.current,model.style,id)}</div>
+    <div class="display-car">${preview(chosen)}</div>
     <div class="liveries">${items}</div>
     <div class="finish-price">
       <span>Баланс ${coin(s.cash)}</span>
