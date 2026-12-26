@@ -161,11 +161,11 @@ public final class GameTest {
         act(g,0,"style",21313,NOW);
         expect(d.style(0)==21313 && d.get("cash")==balance-300,"Free removal");
         denied(g,"style",10021313,NOW);
-        for(int i=2;i<Game.CARS.length;i++) {
+        for(int i=2;i<Game.BODY_COUNT;i++) {
             act(g,0,"buy",i,NOW);
             expect(d.current()==i && d.owns(i),"Buy model "+i);
         }
-        for(int i=0;i<Game.CARS.length;i++) {
+        for(int i=0;i<Game.BODY_COUNT;i++) {
             act(g,0,"select",i,NOW);
             int look=d.style(i)+10_000_000;
             if(!Game.CARS[i].hoodScoop()) denied(g,"style",look,NOW);
@@ -174,6 +174,12 @@ public final class GameTest {
                 act(g,0,"style",look,NOW);
                 expect(d.style(i)==look && d.get("cash")==before-720,"Scoop on model "+i);
             }
+        }
+        for(int i=0;i<Game.CARS.length;i++) {
+            int body=Game.CARS[i].body();
+            act(g,0,"select",body,NOW);
+            act(g,0,d.unlocked(i+1)?"equip-livery":"buy-livery",i+1,NOW);
+            expect(d.unlocked(i+1) && d.livery(body)==i+1,"Compatible livery "+i);
         }
         act(g,0,"select",10,NOW);
         act(g,0,"style",24222537,NOW);
@@ -191,6 +197,84 @@ public final class GameTest {
         }
         var copy=new Game(file,new Random()).new Driver(0);
         expect(copy.stats(copy.current())[3]==rating && copy.style(copy.current())==24222537,"All upgrades saved");
+    }
+
+    static void testLiveries(Path file) throws Exception {
+        Game g=new Game(file,new Roll());
+        var d=g.new Driver(0);
+        expect(d.livery(0)==0 && !d.unlocked(1) && !d.unlocked(101),"Factory ZAZ");
+        denied(g,"buy",50,NOW);
+        denied(g,"select",50,NOW);
+        denied(g,"sell",50,NOW);
+        denied(g,"buy-livery",0,NOW);
+        denied(g,"buy-livery",2,NOW);
+        denied(g,"equip-livery",1,NOW);
+        denied(g,"buy-livery",127,NOW);
+        denied(g,"equip-livery",-1,NOW);
+        act(g,0,"upgrade",0,NOW);
+        act(g,0,"style",3,NOW);
+        int[] stats=d.stats(0);
+        int value=d.resale(0);
+        int version=d.get("version");
+        int cash=d.get("cash");
+        act(g,0,"buy-livery",1,NOW);
+        expect(d.livery(0)==1 && d.unlocked(1) && d.get("cash")==cash-450,"Sputnik purchase");
+        try {
+            g.action(0,version,"buy-livery",101,NOW);
+            throw new AssertionError("Stale purchase");
+        } catch (IllegalArgumentException ex) {
+            expect(!d.unlocked(101) && d.get("cash")==cash-450,"Stale version charged");
+        }
+        denied(g,"buy-livery",1,NOW);
+        act(g,0,"buy-livery",101,NOW);
+        expect(d.livery(0)==101 && d.get("cash")==cash-1050,"Lemonade purchase");
+        expect(g.new Driver(1).rival(Game.BOTS.length).livery()==101,"Other profile sees active livery");
+        expect(!g.new Driver(1).unlocked(101),"Independent collections");
+        act(g,0,"equip-livery",0,NOW);
+        expect(d.livery(0)==0 && d.unlocked(1),"Factory finish");
+        act(g,0,"equip-livery",1,NOW);
+        expect(d.get("cash")==cash-1050 && d.resale(0)==value,"Free switching");
+        expect(Arrays.equals(d.stats(0),stats) && d.style(0)==3,"Shared upgrades and paint");
+        var saved=new Game(file,new Roll()).new Driver(0);
+        expect(saved.unlocked(101) && saved.livery(0)==1 && saved.part(0,0)==1,"Collection survives reload");
+        d.set("cash",1850);
+        act(g,0,"buy",20,NOW);
+        expect(d.livery(20)==0,"Purchased factory body");
+        denied(g,"equip-livery",1,NOW);
+        denied(g,"buy-livery",51,NOW);
+        act(g,0,"sell",0,NOW);
+        d.set("cash",1500);
+        act(g,0,"buy",0,NOW);
+        expect(d.livery(0)==0 && d.unlocked(101),"Rebuy body keeps collection");
+        act(g,0,"equip-livery",101,NOW);
+        expect(d.get("cash")==0,"Reapply after sale");
+    }
+
+    static void testEditionMigration(Path file) throws Exception {
+        Files.writeString(file,"""
+            p0.cash=321
+            p0.current=100
+            p0.owned0=1
+            p0.paid0=1500
+            p0.invest0=850
+            p0.part0.0=1
+            p0.owned100=1
+            p0.paid100=1950
+            p0.part100.1=2
+            p0.invest100=1350
+            p0.look100=14
+            p0.owned50=1
+            p0.paid50=2100
+            """);
+        var g=new Game(file,new Roll());
+        var d=g.new Driver(0);
+        expect(d.current()==0 && d.owns(0) && !d.owns(100),"Merged duplicate body");
+        expect(d.livery(0)==101 && d.style(0)==13,"Active edition and appearance");
+        expect(d.part(0,0)==1 && d.part(0,1)==2 && d.resale(0)==2825,"Combined tuning and value");
+        expect(d.owns(20) && d.unlocked(51) && d.livery(20)==51,"Edition without base body");
+        act(g,0,"equip-livery",0,NOW);
+        var saved=new Game(file,new Roll()).new Driver(0);
+        expect(saved.get("cash")==321 && saved.resale(0)==2825 && saved.livery(0)==0,"Migration runs once");
     }
 
     static void testFailedWrite(Path dir) throws Exception {
@@ -212,10 +296,12 @@ public final class GameTest {
             testRace(dir.resolve("races"));
             testEconomy(dir.resolve("economy"));
             testCatalog(dir.resolve("catalog"));
+            testLiveries(dir.resolve("liveries"));
+            testEditionMigration(dir.resolve("migration"));
             testFailedWrite(dir);
             System.out.println("OK · "+checks+" checks");
         } finally {
-            for(String file: List.of("races","economy","catalog","block"))Files.deleteIfExists(dir.resolve(file));
+            for(String file: List.of("races","economy","catalog","block","liveries","migration"))Files.deleteIfExists(dir.resolve(file));
             Files.deleteIfExists(dir);
         }
     }

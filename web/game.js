@@ -37,7 +37,13 @@ let shopFilter='all', page=0, search='';
 const pageSize=9;
 let s, tab='garage', filter='all', draft, busy=false, resultTimer, messageTimer, updatedAt;
 const current=()=>s.cars[s.current];
-const car=(id,style)=>drawCar(s.cars[id],style);
+const livery=id=>s.liveries[id-1];
+const carName=(id,finish=s.cars[id].livery)=>finish
+  ? s.cars[id].name+' • '+livery(finish).name
+  : s.cars[id].name;
+const car=(id,style,finish=s.cars[id].livery)=>drawCar({
+  body:s.cars[id].body, edition:livery(finish)?.key
+},style);
 const btn=(action,text,kind='',disabled=false)=>`<button data-act="${action}" class="${kind}" ${disabled?'disabled':''}>${text}</button>`;
 const bar=(n,max,color='')=>`<div class="bar ${color}"><div style="width:${Math.max(0,Math.min(100,n*100/max))}%"></div></div>`;
 const labels=['Мощность','Макс. скорость','Сцепление'];
@@ -69,7 +75,7 @@ async function run(path,success='') {
     if(s.race) showRace(before);
     else {
       if(/^(buy|select|sell)\//.test(path)) {tab='garage';window.scrollTo(0,0)}
-      if(path.startsWith('style/'))draft=styleArray(current().style);
+      if(path.startsWith('style/')||path==='state')draft=styleArray(current().style);
       render();
       if (/^(buy|style|upgrade|tank|refuel)(\/|$)/.test(path)) play('install');
       if(success)notify(success);
@@ -125,12 +131,13 @@ setInterval(tick,500);
 
 function scene(style=current().style) {
   const m=current();
-  const [model,series]=m.name.split(" • ");
+  const series=livery(m.livery);
   return `<div class="scene">
-    <div class="model"><h2>${model}</h2><span>${series?series+' · ':''}Уровень ${m.level}</span></div>
+    <div class="model"><h2>${series?.name??m.name}</h2><span>${series?m.name+' · ':''}Уровень ${m.level}</span></div>
     <div id="showcar">${car(s.current,style)}</div>
     ${tab==='garage'?btn('owned',icon('shop')+'Мои авто · '+s.cars.filter(m=>m.owned).length+icon('down'),'mycars'):''}
-    ${tab==='garage'?btn('tab:style',icon('style')+'Стайлинг','edit'):''}
+    ${tab==='garage'?btn('liveries',icon('style')+'Оформления','edit finishes'):''}
+    ${tab==='garage'?btn('tab:style','Стайлинг','edit'):''}
   </div>`;
 }
 function specs() {
@@ -151,9 +158,9 @@ function duelButton(r) {
 }
 function opponent(r) {
   return `<article class="opponent">
-    ${car(r.model,r.style)}
+    ${car(r.model,r.style,r.livery)}
     <div class="identity"><strong>${r.name}</strong> <small>Ур. ${r.level}</small>
-      <small>${s.cars[r.model].name}</small></div>
+      <small>${carName(r.model,r.livery)}</small></div>
     <div class="rating">${icon('rating')}${r.rating}</div>
     <div class="odds">Шанс <b>${r.chance}%</b><small>Заездов ${r.left} из 3</small></div>
     ${coin(r.prize)}${duelButton(r)}
@@ -181,8 +188,8 @@ function races() {
     <div class="filters">${[['all','Все'],['local','Профили'],['bots','Боты']].map(([v,n])=>btn('filter:'+v,n,v===filter?'selected':'')).join('')}</div>
     </div><div class="hint">Один заезд стоит 1 л бензина. С каждым соперником можно ездить три раза в день.</div>
     ${list.map(r=>`<div class="list-row">
-      ${car(r.model,r.style)}<div><strong>${r.name}</strong> · Ур. ${r.level}
-        <small>${s.cars[r.model].name} · ${r.local?'Профиль':'Бот'}</small></div>
+      ${car(r.model,r.style,r.livery)}<div><strong>${r.name}</strong> · Ур. ${r.level}
+        <small>${carName(r.model,r.livery)} · ${r.local?'Профиль':'Бот'}</small></div>
       <span class="rating">${icon('rating')}${r.rating}</span>
       <div>Шанс <b>${r.chance}%</b><small>Осталось ${r.left} из 3</small></div>
       ${coin(r.prize)}${duelButton(r)}
@@ -196,7 +203,7 @@ function tierBar(level) {
 }
 function parts() {
   const icons=['power','wheel','clutch','intake','bolt','spring','cooling','turbo','bolt','gauge'];
-  return `<div class="frame"><div class="strip"><h2>Запчасти</h2><b>${current().name} · ${current().stats[3]} бал.</b></div>
+  return `<div class="frame"><div class="strip"><h2>Запчасти</h2><b>${carName(s.current)} · ${current().stats[3]} бал.</b></div>
     <div class="hint">Первые три ступени оплачиваются монетами, четвёртая — золотом. Каждая ступень повышает рейтинг автомобиля.</div>
     <div class="part-grid">${s.parts.map((p,i)=>{
       const max=p.tier===s.maxTier, locked=p.required>s.level;
@@ -227,9 +234,37 @@ function styleGroup(group,i) {
   const note=restricted?`<small>${installed?'После снятия вернуть деталь нельзя.':'Для этой модели нет накладки на капот.'}</small>`:'';
   return `<div><label>${groups[i]}</label>${restricted&&!installed?'':`<div class="choices">${choices}</div>`}${note}</div>`;
 }
+function showLiveries(id=current().livery) {
+  const model=current();
+  const options=[{id:0,name:'Заводская',owned:true},
+    ...s.liveries.filter(item=>item.body===model.body)];
+  const chosen=options.find(item=>item.id===id);
+  const installed=id===model.livery;
+  const shortfall=chosen.owned?0:chosen.price-s.cash;
+  const items=options.map(item=>{
+    const status=item.id===model.livery?'Установлено':item.owned?'Доступно':coin(item.price);
+    return `<button data-act="preview:${item.id}" aria-pressed="${item.id===id}">
+      ${car(s.current,model.style,item.id)}
+      <strong>${item.name}</strong><small>${status}</small>
+    </button>`;
+  }).join('');
+  const action=chosen.owned?'equip-livery':'buy-livery';
+  const label=installed?'Установлено':chosen.owned?'Установить бесплатно':'Купить и установить '+coin(chosen.price);
+  info(carName(s.current,id),`
+    <div class="display-car">${car(s.current,model.style,id)}</div>
+    <div class="liveries">${items}</div>
+    <div class="finish-price">
+      <span>Баланс ${coin(s.cash)}</span>
+      ${shortfall>0?'<span class="lack">Не хватает '+money(shortfall)+' монет</span>':''}
+    </div>
+    ${btn(action+':'+id,label,'primary wide',installed||shortfall>0)}`);
+}
+
 function styling() {
   return `<section class="frame customize">${scene(styleCode())}
-    <div class="settings">${options.map(styleGroup).join('')}
+    <div class="settings">
+    ${btn('liveries','Оформления · '+(livery(current().livery)?.name??'Заводская'),'wide')}
+    ${options.map(styleGroup).join('')}
     <div class="buttons">${btn('reset','Сбросить')}${btn('apply','Применить '+coin(total()),'primary',s.cash<total()||styleCode()===current().style)}</div>
     <small>${total()>s.cash?'Не хватает '+money(total()-s.cash)+' монет. ':''}Стайлинг не влияет на рейтинг.</small></div></section>`;
 }
@@ -249,9 +284,9 @@ function shop(ownedOnly=false) {
   return entries.map(({m,i})=>{
     const locked=s.level<m.level;
     return `<article class="shop-car card">
-      <div class="row"><strong>${m.name}</strong><span class="rating">${icon('rating')}${m.stats[3]}</span></div>
+      <div class="row"><strong>${carName(i)}</strong><span class="rating">${icon('rating')}${m.stats[3]}</span></div>
       ${ownedOnly?`<div class="mini">${car(i,m.style)}</div>`:
-        `<button class="mini inspect" data-act="inspect:${i}" aria-label="Рассмотреть ${m.name}" title="Рассмотреть машину">${car(i,m.style)}${icon('plus')}</button>`}<small>Ур. ${m.level} · ${m.owned?"В гараже":locked?"Заблокировано":"Доступно"}</small>
+        `<button class="mini inspect" data-act="inspect:${i}" aria-label="Рассмотреть ${carName(i)}" title="Рассмотреть машину">${car(i,m.style)}${icon('plus')}</button>`}<small>Ур. ${m.level} · ${m.owned?"В гараже":locked?"Заблокировано":"Доступно"}</small>
       ${labels.map((label,j)=>`<p>${label} <b>${m.stats[j]} ${units[j]}</b></p>`).join('')}
       <div class="buttons">${m.owned?
         btn('select:'+i,i===s.current?'Выбрано':'Выбрать','',i===s.current)+btn('sell:'+i,'Продать','',s.cars.filter(c=>c.owned).length<2):
@@ -270,7 +305,7 @@ function inspect(id) {
   const action=m.owned
     ?btn('select:'+id,id===s.current?'Выбрано':'Выбрать','primary',id===s.current)
     :btn('buy:'+id,(locked?'Ур. '+m.level+' · ':'Купить ')+coin(m.price),'primary',locked||m.price>s.cash);
-  info(m.name,`<div class="display-car">${car(id,m.style)}</div>
+  info(carName(id),`<div class="display-car">${car(id,m.style)}</div>
     <div class="prize"><span>${m.stats[0]} л.с.</span><span>${m.stats[1]} км/ч</span>
       <span class="rating">${icon('rating')}${m.stats[3]}</span></div>
     <div class="browsing">
@@ -330,15 +365,15 @@ function navigate(id) {
 }
 
 function lineup(rival) {
-  const driver=(name,model,style,power,rating)=>`<div>
-    <b>${name}</b>${car(model,style)}
-    <small>${s.cars[model].name}</small>
+  const driver=(name,model,style,power,rating,finish)=>`<div>
+    <b>${name}</b>${car(model,style,finish)}
+    <small>${carName(model,finish)}</small>
     <div class="duel-specs">${power} л.с. <span class="rating" aria-label="Рейтинг ${rating}">${icon('rating')}${rating}</span></div>
   </div>`;
   return `<div class="duel">
     ${driver(s.profiles[s.profile],s.current,current().style,current().stats[0],current().stats[3])}
     <em>VS</em>
-    ${driver(rival.name,rival.model,rival.style,rival.power,rival.rating)}
+    ${driver(rival.name,rival.model,rival.style,rival.power,rival.rating,rival.livery)}
   </div>`;
 }
 function previewRace(id) {
@@ -395,6 +430,7 @@ function rules() {
     <p>Победи более сильного по уровню гонщика, чтобы получить 750 монет. За равного дают 500, за более слабого — 300. Поражение не отнимает монеты.</p>
     <p>Каждый заезд расходует 1 л бензина и даёт опыт. Один и тот же гонщик принимает до трёх вызовов в день. Лимит обновляется в полночь.</p>
     <p>Устанавливай запчасти, открывай новые машины и используй золото для заправки и четвёртой ступени запчастей. В шапке можно обменять золото на монеты. Значок подарка открывает ежедневный бонус.</p>
+    <p>В гараже открой «Оформления». Примерь вариант и нажми «Купить и установить». Выбирай купленные оформления или заводской вид бесплатно. Прокачка останется на машине.</p>
     <p>Профили переключаются в шапке. Можно соревноваться с машинами других локальных профилей или с ботами. Результат меняет только статистику того, кто бросил вызов.</p>`);
 }
 
@@ -425,11 +461,17 @@ async function act(action) {
   if(cmd==='exchange')return exchange();
   if(cmd==='amount')return exchange(i);
   if(cmd==='convert')return run('exchange/'+i,'Получено '+money(i*s.rate)+' монет');
+  if(cmd==='liveries')return showLiveries();
+  if(cmd==='preview')return showLiveries(i);
+  if(cmd==='buy-livery'||cmd==='equip-livery'){
+    const name=livery(i)?.name??'Заводская';
+    return run(cmd+'/'+i,'Оформление · '+name);
+  }
   if(cmd==='owned')return info('Мои авто','<div class="owned">'+shop(true)+'</div>'+btn('tab:shop','В автосалон','wide'));
   if(cmd==='select')return run('select/'+i);
   if(cmd==='buy')return confirm('Купить '+s.cars[i].name+'?', 'Автомобиль сразу станет активным.','purchase:'+i,'Купить '+coin(s.cars[i].price));
   if(cmd==='purchase')return run('buy/'+i,'Машина добавлена в гараж');
-  if(cmd==='sell')return confirm('Продать '+s.cars[i].name+'?', 'Вернётся половина цены покупки и затрат в монетах. Золото не возвращается. Машина потеряет тюнинг.','sale:'+i,'Продать за '+coin(s.cars[i].resale));
+  if(cmd==='sell')return confirm('Продать '+carName(i)+'?', 'Вернётся половина цены покупки и затрат в монетах. Золото не возвращается. Машина потеряет тюнинг. Купленные оформления сохранятся.','sale:'+i,'Продать за '+coin(s.cars[i].resale));
   if(cmd==='sale')return run('sell/'+i,'Автомобиль продан');
   if(cmd==='part') {
     const p=s.parts[i];

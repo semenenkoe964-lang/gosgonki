@@ -7,7 +7,22 @@ import java.util.random.RandomGenerator;
 /** All profiles share a single local store. Challenges read the opponent's current garage. */
 final class Game {
     record Model(String name, int level, int price, int power, int speed, int grip, int rating, int paint, boolean hoodScoop,
-                 int body, String edition) {}
+                 int body, String edition) {
+        String baseName() {
+            return CARS[body].name.split(" • ", 2)[0];
+        }
+        String series() {
+            int divider = name.indexOf(" • ");
+            return divider < 0 ? name : name.substring(divider + 3);
+        }
+        int seriesPrice() {
+            return Math.min(12000, ((price * 3 + 499) / 500) * 50);
+        }
+    }
+
+    // IDs 0..49 are the purchasable bodies. All catalog entries also describe a livery.
+    static final int BODY_COUNT = 50;
+
     // Stable car indices are also save keys. Presentation order is by price.
     static final Model[] CARS = {
         new Model("ЗАЗ-965 • Спутник", 1, 1500, 27, 90, 38, 100, 0, false, 0, "satellite"),
@@ -159,9 +174,9 @@ final class Game {
     };
     static final int BASE_FUEL = 12, TANK_STEP = 4, TANK_MAX = 3, REFILL = 90_000, DAILY_CAP = 3;
     static final String[] DRIVERS = {"Гонщик", "Марина", "Максим"};
-    record Rival(String name, int model, int level, int rating, int style, int power) {
+    record Rival(String name, int model, int level, int rating, int style, int power, int livery) {
         Rival(String name, int model, int level, int rating, int style) {
-            this(name,model,level,rating,style,CARS[model].power);
+            this(name,CARS[model].body,level,rating,style,CARS[model].power,model+1);
         }
     }
     static final Rival[] BOTS = {
@@ -190,7 +205,10 @@ final class Game {
                 d.set("gold", 2);
                 d.set("owned0", 1);
                 d.set("paid0", CARS[0].price);
+            } else if (d.get("bodyGarage")==0) {
+                d.mergeEditions();
             }
+            d.set("bodyGarage",1);
         }
     }
 
@@ -277,11 +295,14 @@ final class Game {
             }
             return new int[]{hp,speed,grip,rating};
         }
-        int resale(int car) {
+        int purchaseValue(int car) {
             int paid=get("paid"+car);
             // Cars acquired in the first release retain their original purchase value.
             if (paid==0) paid=switch(car){case 0 -> 1000; case 1 -> 4500; case 2 -> 14600; default -> CARS[car].price;};
-            return (paid+get("invest"+car))/2;
+            return paid;
+        }
+        int resale(int car) {
+            return (purchaseValue(car)+get("invest"+car))/2;
         }
         void spendGold(int count) {
             require(count>0 && count<=get("gold"),"Проверь количество золота");
@@ -292,8 +313,57 @@ final class Game {
             spendGold(count);
             add("cash",count*COINS_PER_GOLD);
         }
+        // A livery ID is its original catalog index plus one. Zero means factory finish.
+        int livery(int body) { return get("livery"+body); }
+        boolean unlocked(int id) { return id==0 || get("unlocked"+id)==1; }
+
+        void setLivery(int id, boolean purchase) {
+            int body=current();
+            check(id,CARS.length+1);
+            require(owns(body),"Сначала купи автомобиль");
+            require(id==0 || CARS[id-1].body==body,"Оформление для другого кузова");
+            if (purchase) {
+                require(!unlocked(id),"Оформление уже куплено");
+                pay(CARS[id-1].seriesPrice());
+                set("unlocked"+id,1);
+            } else {
+                require(unlocked(id),"Сначала купи оформление");
+            }
+            set("livery"+body,id);
+        }
+
+        // Combine former standalone editions once. Preserve the active appearance,
+        // best tier of each part and the total amount invested in the garage.
+        void mergeEditions() {
+            int selected=current();
+            for (int i=1;i<BODY_COUNT;i++) {
+                if (owns(i)) {
+                    set("unlocked"+(i+1),1);
+                    set("livery"+i,i+1);
+                }
+            }
+            for (int i=BODY_COUNT;i<CARS.length;i++) {
+                if (!owns(i)) continue;
+                int body=CARS[i].body;
+                boolean existing=owns(body);
+                set("unlocked"+(i+1),1);
+                if (!existing || selected==i) {
+                    set("livery"+body,i+1);
+                    set("look"+body,style(i)+1);
+                }
+                set("paid"+body,(existing ? purchaseValue(body) : 0)+purchaseValue(i));
+                set("invest"+body,(existing ? get("invest"+body) : 0)+get("invest"+i));
+                for (int part=0;part<PARTS.length;part++) {
+                    set("part"+body+"."+part,Math.max(part(body,part),part(i,part)));
+                }
+                set("owned"+body,1);
+                set("owned"+i,0);
+            }
+            set("current",CARS[selected].body);
+        }
+
         void buy(int car) {
-            check(car,CARS.length);
+            check(car,BODY_COUNT);
             require(!owns(car),"Эта машина уже в гараже");
             require(rank()>=CARS[car].level,"Сначала повысь уровень");
             pay(CARS[car].price);
@@ -302,15 +372,16 @@ final class Game {
             set("current",car);
         }
         void sell(int car) {
-            check(car,CARS.length);
+            check(car,BODY_COUNT);
             require(owns(car),"Машины нет в гараже");
             int other = -1;
-            for(int i=0;i<CARS.length;i++) if(i!=car && owns(i)) other=i;
+            for(int i=0;i<BODY_COUNT;i++) if(i!=car && owns(i)) other=i;
             require(other!=-1,"В гараже должна остаться хотя бы одна машина");
             add("cash", resale(car));
             set("owned"+car,0);
             set("invest"+car,0);
             set("look"+car,0);
+            set("livery"+car,0);
             for (int i=0; i<PARTS.length; i++) set("part"+car+"."+i,0);
             if(current()==car) set("current",other);
         }
@@ -362,7 +433,7 @@ final class Game {
             require(d.id!=id,"Выбери другого гонщика");
             int car=d.current();
             int[] stats=d.stats(car);
-            return new Rival(DRIVERS[d.id],car,d.rank(),stats[3],d.style(car),stats[0]);
+            return new Rival(DRIVERS[d.id],car,d.rank(),stats[3],d.style(car),stats[0],d.livery(car));
         }
         Race challenge(int n,long now) {
             Rival other=rival(n);
@@ -388,11 +459,19 @@ final class Game {
 
         String state(long now,Race race) {
             var cars=new StringJoiner(",");
+            for(int i=0;i<BODY_COUNT;i++) {
+                Model m=CARS[i];
+                int selected=livery(i);
+                cars.add("""
+                    {"name":"%s","level":%d,"price":%d,"owned":%b,"style":%d,"hoodScoop":%b,"body":%d,"livery":%d,"stats":%s,"resale":%d}
+                    """.formatted(m.baseName(),m.level,m.price,owns(i),style(i),m.hoodScoop,m.body,selected,Arrays.toString(stats(i)),resale(i)));
+            }
+            var liveries=new StringJoiner(",");
             for(int i=0;i<CARS.length;i++) {
                 Model m=CARS[i];
-                cars.add("""
-                    {"name":"%s","level":%d,"price":%d,"owned":%b,"style":%d,"hoodScoop":%b,"body":%d,"edition":"%s","stats":%s,"resale":%d}
-                    """.formatted(m.name,m.level,m.price,owns(i),style(i),m.hoodScoop,m.body,m.edition,Arrays.toString(stats(i)),resale(i)));
+                liveries.add("""
+                    {"id":%d,"body":%d,"key":"%s","name":"%s","price":%d,"owned":%b}
+                    """.formatted(i+1,m.body,m.edition,m.series(),m.seriesPrice(),unlocked(i+1)));
             }
             int car=current(), rating=stats(car)[3];
             var parts=new StringJoiner(",");
@@ -407,9 +486,9 @@ final class Game {
                 if(i==BOTS.length+id) continue;
                 Rival r=rival(i);
                 rivals.add("""
-                    {"id":%d,"name":"%s","level":%d,"local":%b,"model":%d,"style":%d,
+                    {"id":%d,"name":"%s","level":%d,"local":%b,"model":%d,"style":%d,"livery":%d,
                      "rating":%d,"power":%d,"chance":%d,"prize":%d,"left":%d}
-                    """.formatted(i,r.name,r.level,i>=BOTS.length,r.model,r.style,r.rating,r.power,
+                    """.formatted(i,r.name,r.level,i>=BOTS.length,r.model,r.style,r.livery,r.rating,r.power,
                                    Race.chance(rating,r.rating),Race.prize(rank(),r.level),remaining(i,now)));
             }
             var log=new StringJoiner(",");
@@ -421,11 +500,11 @@ final class Game {
             return """
                 {"rate":%d,"maxTier":%d,"version":%d,"profile":%d,"profiles":["%s"],"cash":%d,"gold":%d,"xp":%d,"levels":%s,
                  "level":%d,"runs":%d,"wins":%d,"fuel":%d,"capacity":%d,"tankPrice":%d,"tankStep":%d,"refill":%d,"wait":%d,
-                 "bonus":%b,"gifts":%d,"current":%d,"cars":[%s],"parts":[%s],"styles":%s,
+                 "bonus":%b,"gifts":%d,"current":%d,"cars":[%s],"liveries":[%s],"parts":[%s],"styles":%s,
                  "rivals":[%s],"log":[%s],"race":%s}
                 """.formatted(COINS_PER_GOLD,MAX_TIER,get("version"),id,String.join("\",\"",DRIVERS),get("cash"),get("gold"),get("xp"),
                   Arrays.toString(XP),rank(),get("runs"),get("wins"),fuel(now),capacity(),tankPrice(),TANK_STEP,REFILL,wait,
-                  timestamp("bonus")!=day(now),get("gifts"),car,cars,parts,Arrays.deepToString(STYLE_COSTS),
+                  timestamp("bonus")!=day(now),get("gifts"),car,cars,liveries,parts,Arrays.deepToString(STYLE_COSTS),
                   rivals,log,race==null?"null":race.json());
         }
     }
@@ -441,10 +520,12 @@ final class Game {
                 case "buy" -> d.buy(arg);
                 case "sell" -> d.sell(arg);
                 case "select" -> {
-                    check(arg,CARS.length);
+                    check(arg,BODY_COUNT);
                     require(d.owns(arg),"Сначала купи автомобиль");
                     d.set("current",arg);
                 }
+                case "buy-livery" -> d.setLivery(arg,true);
+                case "equip-livery" -> d.setLivery(arg,false);
                 case "style" -> d.customize(arg);
                 case "upgrade" -> d.upgrade(arg);
                 case "bonus" -> d.bonus(now);

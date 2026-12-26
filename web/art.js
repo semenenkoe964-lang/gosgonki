@@ -158,7 +158,7 @@ export function car({body:model,edition},style) {
   const tail=profile?profile[4]:model<3?[104,51,127][model]:profiles[model-3][4];
   const neonColor=['','#32dfff','#da58ff','#6aff6d','#ff4639'][neon];
   const roof=profile?profile[5]:[27,44,57,44,53,27,51,60,78,56,51,54,66,69,64,87,64,80,77,85][model];
-  const {top,side}=kit(edition,roof,belt[model]);
+  const {top,side}=edition?kit(edition,roof,belt[model]):{top:'',side:''};
   const hood=profile?profile[7]:[117,128,123,115,126,109,115,134,135,123,117,122,130,136,125,133,132,143,141,148][model];
   const classic=[0,3,5,6,20,21,22,23,30,31,32,33,34,35,36].includes(model);
   const height=profile?.[8]==='jeep'?9:model===35?13:model===36?19:model===5?5:30;
@@ -188,9 +188,9 @@ export function car({body:model,edition},style) {
    <path d="M0 3L48 -${scoop*10}H67L74 8Z" fill="${base}" stroke="${dark}" stroke-width="2"/>
    <path d="M50 -${scoop*10-3}H65L70 2H50Z" fill="#151922"/><path d="M5 2L48 -${scoop*10-1}" stroke="${light}" stroke-width="2"/></g>`:''}
    <g clip-path="url(#~body)">
-    <clipPath id="~stripe"><path d="M${stripeLeft} 0H${stripeRight}L${stripeRight+15} 234H${stripeLeft-12}Z"/></clipPath>
+    ${side?`<clipPath id="~stripe"><path d="M${stripeLeft} 0H${stripeRight}L${stripeRight+15} 234H${stripeLeft-12}Z"/></clipPath>
     <g clip-path="url(#~stripe)">${side}</g>
-    <g transform="translate(0 ${belt[model]+47}) scale(1 .56)">${vinyl(decal,0,0)}</g>
+    <g transform="translate(0 ${belt[model]+47}) scale(1 .56)">${vinyl(decal,0,0)}</g>`:vinyl(decal,0,belt[model]+17)}
     <path d="M${xs[0]+r} 202H${xs[1]-r}" stroke="#0f1822" opacity=".7" stroke-width="3"/>
     <path d="M2 ${belt[model]+3}Q310 ${belt[model]-5} 614 ${belt[model]+6}" stroke="#fff" opacity=".39" stroke-width="2" fill="none"/>
     <path d="M23 201Q321 211 601 199" fill="none" stroke="#fff" opacity=".32" stroke-width="2"/>
