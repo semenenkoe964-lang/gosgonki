@@ -140,9 +140,15 @@ public final class GameTest {
         expect(d.capacity()==24 && d.fuel(NOW+DAY)==24,"Full tank");
         denied(g,"tank",0,NOW+4000);
         expect(d.style(0)==21312 && d.part(0,2)==2 && d.resale(1)==2250,"Existing garage");
-        expect(d.rank()==13 && Game.CARS.length==100,"Catalog");
-        expect(Arrays.stream(Game.CARS).filter(m -> !m.edition().isEmpty()).count()==50,"Special editions");
-        expect(Arrays.stream(Game.CARS).map(Game.Model::name).distinct().count()==100,"Unique cars");
+        expect(d.rank()==13 && Game.CARS.length==126,"Catalog");
+        var cars=Arrays.asList(Game.CARS);
+        expect(cars.stream().allMatch(m -> !m.edition().isBlank()),"Every car has a livery");
+        expect(cars.stream().map(Game.Model::edition).distinct().count()==cars.size(),"Unique editions");
+        expect(cars.stream().map(Game.Model::name).distinct().count()==cars.size(),"Unique cars");
+        expect(cars.stream().allMatch(m -> m.body()>=0 && m.body()<50 &&
+            m.hoodScoop()==cars.get(m.body()).hoodScoop()),"Body and intake compatibility");
+        expect(cars.get(0).edition().equals("satellite") && cars.get(50).edition().equals("post")
+            && cars.get(99).edition().equals("gos"),"Saved car indices");
         denied(g,"style",30000000,NOW);
         denied(g,"style",999999999,NOW);
         denied(g,"style",5000000,NOW);

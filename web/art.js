@@ -188,9 +188,9 @@ export function car({body:model,edition},style) {
    <path d="M0 3L48 -${scoop*10}H67L74 8Z" fill="${base}" stroke="${dark}" stroke-width="2"/>
    <path d="M50 -${scoop*10-3}H65L70 2H50Z" fill="#151922"/><path d="M5 2L48 -${scoop*10-1}" stroke="${light}" stroke-width="2"/></g>`:''}
    <g clip-path="url(#~body)">
-    ${side?`<clipPath id="~stripe"><path d="M${stripeLeft} 0H${stripeRight}L${stripeRight+15} 234H${stripeLeft-12}Z"/></clipPath>
-     <g clip-path="url(#~stripe)">${side}</g>`:''}
-    ${side?`<g transform="translate(0 ${belt[model]+47}) scale(1 .56)">${vinyl(decal,0,0)}</g>`:vinyl(decal,0,belt[model]+17)}
+    <clipPath id="~stripe"><path d="M${stripeLeft} 0H${stripeRight}L${stripeRight+15} 234H${stripeLeft-12}Z"/></clipPath>
+    <g clip-path="url(#~stripe)">${side}</g>
+    <g transform="translate(0 ${belt[model]+47}) scale(1 .56)">${vinyl(decal,0,0)}</g>
     <path d="M${xs[0]+r} 202H${xs[1]-r}" stroke="#0f1822" opacity=".7" stroke-width="3"/>
     <path d="M2 ${belt[model]+3}Q310 ${belt[model]-5} 614 ${belt[model]+6}" stroke="#fff" opacity=".39" stroke-width="2" fill="none"/>
     <path d="M23 201Q321 211 601 199" fill="none" stroke="#fff" opacity=".32" stroke-width="2"/>

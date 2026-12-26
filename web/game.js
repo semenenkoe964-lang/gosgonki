@@ -125,8 +125,9 @@ setInterval(tick,500);
 
 function scene(style=current().style) {
   const m=current();
+  const [model,series]=m.name.split(" • ");
   return `<div class="scene">
-    <div class="model"><h2>${m.name}</h2><span>${m.edition?'Спецсерия · ':''}${s.current===0?'Запорожец':'Уровень '+m.level}</span></div>
+    <div class="model"><h2>${model}</h2><span>${series?series+' · ':''}Уровень ${m.level}</span></div>
     <div id="showcar">${car(s.current,style)}</div>
     ${tab==='garage'?btn('owned',icon('shop')+'Мои авто · '+s.cars.filter(m=>m.owned).length+icon('down'),'mycars'):''}
     ${tab==='garage'?btn('tab:style',icon('style')+'Стайлинг','edit'):''}
@@ -238,7 +239,6 @@ function catalog(ownedOnly) {
     if(ownedOnly)return m.owned;
     if(shopFilter==='open'&&m.level>s.level)return false;
     if(shopFilter==='mine'&&!m.owned)return false;
-    if(shopFilter==='special'&&!m.edition)return false;
     return m.name.toLowerCase().replace(/[- •]/g,'').includes(query);
   }).sort((a,b)=>a.m.price-b.m.price);
 }
@@ -248,10 +248,10 @@ function shop(ownedOnly=false) {
   const entries=ownedOnly?cars:cars.slice(page*pageSize,(page+1)*pageSize);
   return entries.map(({m,i})=>{
     const locked=s.level<m.level;
-    return `<article class="shop-car card${m.edition?' special':''}">
+    return `<article class="shop-car card">
       <div class="row"><strong>${m.name}</strong><span class="rating">${icon('rating')}${m.stats[3]}</span></div>
       ${ownedOnly?`<div class="mini">${car(i,m.style)}</div>`:
-        `<button class="mini inspect" data-act="inspect:${i}" aria-label="Рассмотреть ${m.name}" title="Рассмотреть машину">${car(i,m.style)}${icon('plus')}</button>`}<small>${m.edition?'Спецсерия · ':''}Ур. ${m.level} · ${m.owned?"В гараже":locked?"Заблокировано":"Доступно"}</small>
+        `<button class="mini inspect" data-act="inspect:${i}" aria-label="Рассмотреть ${m.name}" title="Рассмотреть машину">${car(i,m.style)}${icon('plus')}</button>`}<small>Ур. ${m.level} · ${m.owned?"В гараже":locked?"Заблокировано":"Доступно"}</small>
       ${labels.map((label,j)=>`<p>${label} <b>${m.stats[j]} ${units[j]}</b></p>`).join('')}
       <div class="buttons">${m.owned?
         btn('select:'+i,i===s.current?'Выбрано':'Выбрать','',i===s.current)+btn('sell:'+i,'Продать','',s.cars.filter(c=>c.owned).length<2):
@@ -291,7 +291,7 @@ function catalogPage() {
   return pager+'<div class="grid">'+shop()+'</div>'+pager;
 }
 function showroom() {
-  const filters=[['all','Все'],['special','Спецсерии'],['open','По уровню'],['mine','В гараже']];
+  const filters=[['all','Все'],['open','По уровню'],['mine','В гараже']];
   return `<div class="strip showroom"><h2>Автосалон · ${s.cars.length}</h2><div class="filters">
     ${filters.map(([key,title])=>btn('catalog:'+key,title,shopFilter===key?'selected':'')).join('')}
   </div><input id="search" type="search" placeholder="Поиск машины" aria-label="Поиск машины" maxlength="60"></div>
